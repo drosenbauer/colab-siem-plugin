@@ -7,6 +7,7 @@
 
 	<!-- Project Structure -->
 	<!-- Allow overriding of build properties -->
+	<property file="build-local.properties" />
 	<property file="build.properties"/>
 	<property name="buildPlugins" location="build"/>
 

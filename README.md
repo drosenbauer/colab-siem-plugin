@@ -17,6 +17,17 @@
 
 [New to the CoLab? Click here »](https://developer.sailpoint.com/discuss/t/about-the-sailpoint-developer-community-colab/11230)
 
+## Building
+
+Before you can build the plugin, you will need to supply your own copy of `identityiq.jar` by copying it
+to the `lib/iiq` folder. (This folder is excluded from source control.)
+
+The artifact version is specified in `gradle.properties`.
+
+To build: `./gradlew clean build`.
+
+The resulting plugin ZIP file will be in `build/SIEMPlugin/dist/SIEMPlugin-(version).zip`.
+
 <!-- CONTRIBUTING -->
 ## Contributing
 

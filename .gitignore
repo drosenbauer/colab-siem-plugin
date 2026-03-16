@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+gradle-app.setting
+.gradletasknamecache
+
+# Build outputs
+build/
+dist/
+*.jar
+!lib/*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.java-version
+
+# Testing
+.junit/

@@ -1,0 +1,144 @@
+plugins {
+    id 'java'
+    id 'java-library'
+}
+
+// Plugin configuration properties
+ext {
+    pluginName = findProperty('plugin.name') ?: 'SIEMPlugin'
+    buildPluginDir = file("${buildDir}/${pluginName}")
+    pluginLibDir = file("${buildPluginDir}/lib")
+    pluginClassesDir = file("${buildPluginDir}/classes")
+    pluginContentsDir = file("${buildPluginDir}/contents")
+    pluginDistDir = file("${buildPluginDir}/dist")
+
+    log4jVersion = '2.25.3'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'commons-logging:commons-logging:1.2'
+    implementation group: 'com.sun.jersey', name: 'jersey-client', version: '1.19.4' // TODO upgrade this 
+    implementation group: 'org.json', name: 'json', version: '20251224'
+    implementation group: 'com.google.code.gson', name: 'gson', version: '2.9.0'
+    
+    // Local dependencies
+    implementation fileTree(dir: 'lib', include: '**/*.jar')
+    
+    // Test dependencies
+    testImplementation group: 'org.aspectj', name: 'aspectjrt', version: '1.9.25.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:3.7.7'
+    testImplementation 'org.powermock:powermock-module-junit4:2.0.9'
+    testImplementation 'org.powermock:powermock-api-mockito2:2.0.5'
+    testImplementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: log4jVersion
+    testImplementation group: 'org.apache.logging.log4j', name: 'log4j-jcl', version: log4jVersion
+}
+
+// Configure source and test compilation
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src']
+        }
+        resources {
+            srcDirs = ['resources']
+        }
+    }
+    test {
+        java {
+            srcDirs = ['test']
+        }
+    }
+}
+
+// Custom compile task with enhanced warnings
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs = ['-Xlint:deprecation', '-Xlint:unchecked']
+}
+
+// Create plugin JAR
+jar {
+    archiveBaseName = pluginName
+    destinationDirectory = pluginLibDir
+    from sourceSets.main.output
+}
+
+// Copy resources to contents directory
+tasks.register('copyPluginResources') {
+    dependsOn jar
+    doLast {
+        pluginContentsDir.mkdirs()
+        
+        // Copy manifest and plugin resources
+        copy {
+            from projectDir
+            into pluginContentsDir
+            include 'manifest.xml'
+            include 'db/**'
+            include 'import/**'
+            include 'ui/**'
+        }
+        
+        // Copy lib JARs (both from project lib and build output)
+        copy {
+            from 'lib'
+            into "${pluginContentsDir}/lib"
+            include '*.jar'
+        }
+        
+        copy {
+            from pluginLibDir
+            into "${pluginContentsDir}/lib"
+            include '**/*.jar'
+        }
+    }
+}
+
+// Create distribution ZIP
+tasks.register('packagePlugin', Zip) {
+    dependsOn tasks.named('copyPluginResources')
+    archiveBaseName = pluginName
+    archiveVersion = version
+    destinationDirectory = pluginDistDir
+    
+    from pluginContentsDir
+    into pluginName
+    
+    // Ensure directory is created
+    doFirst {
+        pluginDistDir.mkdirs()
+    }
+}
+
+// Make build task depend on packagePlugin
+build.dependsOn tasks.named('packagePlugin')
+
+// Clean task extends default clean
+clean {
+    delete buildDir
+    delete 'build'
+}
+
+// Test task configuration
+test {
+    useJUnit()
+
+    // Add JVM arguments to allow reflective access for Powermock
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED'
+    
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+}
